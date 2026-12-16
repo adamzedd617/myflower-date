@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For My Flower 🌸 — A Doomsday Date Mission</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --pink:#ffd9e8; --pink-deep:#ff9ec7; --hot:#ff6fa5;
+    --lavender:#e6ddff; --lav-deep:#b9a6f5;
+    --cream:#fff8f0; --peach:#ffe9d6; --mint:#dff5ea;
+    --text:#6b5568; --text-soft:#9a8496;
+    --card:#ffffff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{scroll-behavior:smooth;}
+  button,.chip,.hall,.date-chip,.venue-card{touch-action:manipulation;}
+  body{
+    font-family:'Quicksand','Segoe UI',sans-serif;
+    color:var(--text);
+    min-height:100vh;
+    background:linear-gradient(160deg,var(--pink) 0%,var(--lavender) 45%,var(--peach) 100%);
+    background-attachment:fixed;
+    overflow-x:hidden;
+  }
+  /* ---------- floating decor ---------- */
+  .blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.5;z-index:0;pointer-events:none;}
+  .blob.b1{width:340px;height:340px;background:var(--pink-deep);top:-90px;left:-90px;animation:drift 14s ease-in-out infinite alternate;}
+  .blob.b2{width:300px;height:300px;background:var(--lav-deep);bottom:-80px;right:-70px;animation:drift 17s ease-in-out infinite alternate-reverse;}
+  @keyframes drift{from{transform:translate(0,0)}to{transform:translate(40px,30px)}}
+  .floaty{position:fixed;font-size:1.6rem;opacity:.55;z-index:0;pointer-events:none;animation:floatUp 9s linear infinite;}
+  @keyframes floatUp{
+    0%{transform:translateY(105vh) rotate(-8deg);opacity:0}
+    12%{opacity:.55}
+    100%{transform:translateY(-15vh) rotate(10deg);opacity:0}
+  }
+
+  .wrap{position:relative;z-index:1;max-width:600px;margin:0 auto;padding:28px 18px 60px;}
+
+  /* ---------- header ---------- */
+  .brand{text-align:center;margin-bottom:18px;}
+  .brand h1{font-family:'Pacifico',cursive;font-size:1.5rem;color:#fff;text-shadow:0 2px 10px rgba(255,111,165,.45);}
+  .brand p{font-size:.78rem;color:#fff;opacity:.85;font-weight:600;letter-spacing:.14em;text-transform:uppercase;}
+
+  /* ---------- progress dots ---------- */
+  .dots{display:flex;justify-content:center;gap:8px;margin:14px 0 22px;}
+  .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.55);transition:all .4s;}
+  .dot.on{background:#fff;transform:scale(1.35);box-shadow:0 0 10px rgba(255,255,255,.9);}
+  .dot.done{background:var(--hot);}
+
+  /* ---------- card ---------- */
+  .card{
+    background:var(--card);
+    border-radius:30px;
+    padding:34px 28px;
+    box-shadow:0 18px 50px rgba(180,110,160,.25),0 2px 0 rgba(255,255,255,.7) inset;
+    animation:pop .55s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}
+
+  .step-tag{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--pink);color:var(--hot);
+    font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+    padding:5px 14px;border-radius:999px;margin-bottom:14px;
+  }
+  .step h2{font-size:1.45rem;font-weight:700;line-height:1.3;margin-bottom:6px;color:#5c455a;}
+  .step h2 em{font-style:normal;color:var(--hot);}
+  .step .sub{font-size:.92rem;color:var(--text-soft);margin-bottom:22px;line-height:1.55;}
+
+  /* ---------- chips ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:10px;}
+  .chip{position:relative;}
+  .chip input{position:absolute;opacity:0;pointer-events:none;}
+  .chip span{
+    display:inline-flex;align-items:center;gap:7px;
+    padding:11px 17px;border-radius:999px;
+    background:var(--cream);border:2px solid #f3e3ee;
+    font-weight:600;font-size:.9rem;color:var(--text);
+    cursor:pointer;transition:all .22s;user-select:none;
+  }
+  .chip span:hover{border-color:var(--pink-deep);transform:translateY(-2px);}
+  .chip input:checked + span{
+    background:var(--pink);border-color:var(--hot);color:var(--hot);
+    box-shadow:0 6px 16px rgba(255,111,165,.35);
+  }
+  .chip input:focus-visible + span{outline:3px solid var(--lav-deep);}
+
+  .group{margin-bottom:22px;}
+  .group label.q{display:block;font-weight:700;font-size:.95rem;margin-bottom:11px;color:#5c455a;}
+
+  /* ---------- date chips ---------- */
+  .date-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  @media(max-width:430px){.date-grid{grid-template-columns:repeat(3,1fr);}}
+  .date-chip{position:relative;text-align:center;}
+  .date-chip input{position:absolute;opacity:0;pointer-events:none;}
+  .date-chip span{
+    display:flex;flex-direction:column;gap:2px;
+    padding:12px 4px 10px;border-radius:18px;
+    background:var(--cream);border:2px solid #f3e3ee;cursor:pointer;transition:all .22s;
+  }
+  .date-chip .dow{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-soft);}
+  .date-chip .day{font-size:1.35rem;font-weight:700;color:var(--text);line-height:1.1;}
+  .date-chip .mon{font-size:.62rem;font-weight:700;text-transform:uppercase;color:var(--text-soft);}
+  .date-chip .badge{
+    position:absolute;top:-9px;left:50%;transform:translateX(-50%);
+    background:var(--hot);color:#fff;font-size:.55rem;font-weight:800;
+    padding:2px 8px;border-radius:999px;letter-spacing:.08em;white-space:nowrap;
+    box-shadow:0 3px 8px rgba(255,111,165,.4);
+  }
+  .date-chip span:hover{border-color:var(--pink-deep);}
+  .date-chip input:checked + span{background:var(--pink);border-color:var(--hot);box-shadow:0 6px 16px rgba(255,111,165,.35);}
+  .date-chip input:checked + span .day{color:var(--hot);}
+
+  /* ---------- hearts rating ---------- */
+  .hearts{display:flex;gap:8px;font-size:2rem;cursor:pointer;}
+  .hearts .h{filter:grayscale(1);opacity:.35;transition:all .2s;cursor:pointer;background:none;border:none;}
+  .hearts .h.on{filter:none;opacity:1;transform:scale(1.15);animation:beat .5s;}
+  @keyframes beat{0%,100%{transform:scale(1.15)}50%{transform:scale(1.35)}}
+  .hearts-label{font-size:.85rem;color:var(--text-soft);margin-top:6px;font-weight:600;}
+
+  /* ---------- venue cards ---------- */
+  .venue{display:grid;gap:12px;}
+  .venue-card{
+    border:2px solid #f3e3ee;border-radius:22px;padding:18px;cursor:pointer;
+    background:var(--cream);transition:all .22s;position:relative;
+  }
+  .venue-card:hover{border-color:var(--pink-deep);transform:translateY(-2px);}
+  .venue-card.selected{border-color:var(--hot);background:#fff5fa;box-shadow:0 8px 22px rgba(255,111,165,.28);}
+  .venue-card input{position:absolute;opacity:0;pointer-events:none;}
+  .venue-head{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+  .venue-head .logo{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;}
+  .gsc .logo{background:#ffe1ec;} .tgv .logo{background:#e0dcff;}
+  .venue-head b{font-size:1.05rem;color:#5c455a;display:block;}
+  .venue-head small{color:var(--text-soft);font-weight:600;}
+  .hall-opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .hall{padding:7px 13px;border-radius:999px;border:2px solid #eadff0;background:#fff;font-size:.78rem;font-weight:700;color:var(--text-soft);cursor:pointer;transition:all .2s;}
+  .hall:hover{border-color:var(--lav-deep);}
+  .hall.on{background:var(--lavender);border-color:var(--lav-deep);color:#6a4fc4;}
+
+  .safe-note{
+    display:flex;gap:10px;align-items:flex-start;
+    background:var(--mint);border:2px dashed #a8dcc0;border-radius:18px;
+    padding:13px 15px;margin-top:18px;font-size:.8rem;line-height:1.55;color:#3f6b52;font-weight:600;
+  }
+
+  /* ---------- textarea ---------- */
+  textarea{
+    width:100%;border:2px solid #f3e3ee;border-radius:18px;background:var(--cream);
+    padding:13px 15px;font-family:inherit;font-size:.9rem;color:var(--text);
+    resize:vertical;min-height:80px;transition:border-color .2s;
+  }
+  textarea:focus{outline:none;border-color:var(--pink-deep);}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;padding:15px 20px;border:none;border-radius:999px;cursor:pointer;
+    font-family:inherit;font-size:1rem;font-weight:700;
+    background:linear-gradient(135deg,var(--hot),#ff8fb3);color:#fff;
+    box-shadow:0 10px 24px rgba(255,111,165,.45);
+    transition:all .22s;margin-top:6px;
+  }
+  .btn:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(255,111,165,.55);}
+  .btn:active{transform:scale(.97);}
+  .btn.ghost{background:#fff;color:var(--hot);box-shadow:none;border:2px solid var(--pink-deep);margin-top:12px;}
+  .btn.ghost:hover{background:var(--pink);}
+
+  .btn-row{display:flex;gap:10px;margin-top:8px;}
+  .btn-row .btn{margin-top:8px;}
+  .btn.back{flex:0 0 auto;width:auto;padding:15px 18px;background:#fff;color:var(--text-soft);box-shadow:none;border:2px solid #f0e4ef;}
+  .hint{font-size:.75rem;color:var(--text-soft);text-align:center;margin-top:12px;font-weight:600;}
+
+  /* ---------- hero ---------- */
+  .hero{text-align:center;}
+  .hero .emoji-big{font-size:3.4rem;display:block;margin-bottom:10px;animation:wiggle 3s ease-in-out infinite;}
+  @keyframes wiggle{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) scale(1.06)}}
+  .hero h2{font-family:'Pacifico',cursive;font-size:1.9rem;color:var(--hot);font-weight:400;margin-bottom:8px;}
+  .hero .script{font-size:1.02rem;line-height:1.7;color:var(--text);margin-bottom:20px;}
+  .hero .ticket-preview{font-size:2.2rem;margin:8px 0 4px;letter-spacing:.3em;}
+  .envelope{background:var(--pink);border-radius:22px;padding:16px 18px;margin:18px 0 6px;font-size:.85rem;line-height:1.6;color:#a4507a;font-weight:600;text-align:left;}
+
+  /* ---------- TICKET ---------- */
+  #ticketWrap{animation:pop .7s cubic-bezier(.2,.9,.3,1.25);}
+  .ticket{
+    background:#fffdf8;border-radius:24px;overflow:hidden;position:relative;
+    box-shadow:0 22px 55px rgba(180,110,160,.35);
+    transform:rotate(-1.2deg);
+  }
+  .ticket-top{
+    background:linear-gradient(135deg,var(--hot) 0%,#ff8fb3 60%,var(--lav-deep) 130%);
+    color:#fff;text-align:center;padding:20px 18px 16px;
+  }
+  .ticket-top .t-title{font-family:'Pacifico',cursive;font-size:1.5rem;text-shadow:0 2px 8px rgba(0,0,0,.15);}
+  .ticket-top .t-sub{font-size:.68rem;letter-spacing:.35em;font-weight:800;text-transform:uppercase;opacity:.9;margin-top:2px;}
+  .ticket-body{padding:20px 22px 8px;}
+  .t-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 2px;border-bottom:1.5px dashed #f2e2ee;}
+  .t-row:last-of-type{border-bottom:none;}
+  .t-row .k{font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--text-soft);flex-shrink:0;}
+  .t-row .v{font-size:.95rem;font-weight:700;color:#5c455a;text-align:right;line-height:1.45;}
+  .t-row .v.hot{color:var(--hot);}
+  .t-name{background:var(--pink);border-radius:18px;text-align:center;padding:13px;margin:6px 0 12px;}
+  .t-name .k{font-size:.66rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#c76b93;}
+  .t-name .v{font-family:'Pacifico',cursive;font-size:1.6rem;color:var(--hot);line-height:1.25;}
+  .t-code{font-family:monospace;letter-spacing:.22em;font-size:1rem;color:#5c455a;}
+  .barcode{height:38px;margin:12px auto 4px;width:82%;
+    background:repeating-linear-gradient(90deg,#5c455a 0 2px,transparent 2px 5px,#5c455a 5px 6px,transparent 6px 10px,#5c455a 10px 13px,transparent 13px 15px);
+    border-radius:4px;}
+  .stub{
+    border-top:3px dashed #e8cdda;position:relative;
+    background:var(--cream);padding:14px 18px 16px;text-align:center;
+  }
+  .stub::before,.stub::after{
+    content:'';position:absolute;top:-11px;width:22px;height:22px;border-radius:50%;
+    background:var(--peach);box-shadow:inset 0 2px 4px rgba(180,110,160,.15);
+  }
+  .stub::before{left:-11px;} .stub::after{right:-11px;}
+  .stub b{color:var(--hot);font-size:.9rem;}
+  .stub p{font-size:.72rem;color:var(--text-soft);margin-top:4px;line-height:1.6;font-weight:600;}
+  .fine{font-size:.66rem;color:var(--text-soft);line-height:1.7;text-align:center;padding:10px 18px 16px;font-weight:600;}
+
+  /* confetti hearts */
+  .cfh{position:fixed;top:-30px;z-index:50;pointer-events:none;font-size:1.2rem;animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(115vh) rotate(340deg);opacity:0}}
+
+  /* footer */
+  .foot{text-align:center;margin-top:26px;font-size:.72rem;color:#fff;opacity:.85;font-weight:600;line-height:1.7;}
+
+  /* ---------- MOBILE (phones) ---------- */
+  @media (max-width:480px){
+    .wrap{padding:20px 12px calc(48px + env(safe-area-inset-bottom));}
+    .brand h1{font-size:1.25rem;}
+    .brand p{font-size:.68rem;}
+    .card{padding:26px 16px;border-radius:26px;}
+    .hero h2{font-size:1.6rem;}
+    .hero .script{font-size:.92rem;}
+    .hero .emoji-big{font-size:2.8rem;}
+    .step h2{font-size:1.28rem;}
+    .step .sub{font-size:.85rem;margin-bottom:18px;}
+    .chip span{padding:10px 14px;font-size:.85rem;}
+    .group label.q{font-size:.9rem;margin-bottom:9px;}
+    .hearts{font-size:1.7rem;gap:6px;}
+    .date-grid{grid-template-columns:repeat(4,1fr);gap:7px;}
+    .date-chip span{padding:10px 2px 8px;border-radius:15px;}
+    .date-chip .day{font-size:1.15rem;}
+    .date-chip .badge{font-size:.5rem;padding:2px 6px;}
+    .venue-head b{font-size:.95rem;}
+    .venue-head small{font-size:.72rem;}
+    .venue-card{padding:14px;}
+    .hall{font-size:.72rem;padding:6px 10px;}
+    .safe-note{font-size:.72rem;padding:11px 12px;}
+    .btn{font-size:.92rem;padding:14px 14px;}
+    .btn.back{padding:14px 14px;font-size:.85rem;}
+    .btn-row{gap:8px;}
+    .ticket-top{padding:16px 14px 13px;}
+    .ticket-top .t-title{font-size:1.3rem;}
+    .ticket-body{padding:16px 14px 6px;}
+    .t-row{padding:8px 0;}
+    .t-row .v{font-size:.85rem;}
+    .t-name{padding:11px;}
+    .t-name .v{font-size:1.35rem;}
+    .barcode{height:32px;width:88%;}
+    .stub{padding:12px 14px 14px;}
+    .stub::before,.stub::after{width:18px;height:18px;top:-10px;}
+    .stub::before{left:-9px;}.stub::after{right:-9px;}
+    .fine{font-size:.62rem;padding:8px 12px 14px;}
+    .foot{font-size:.66rem;margin-top:20px;}
+  }
+  @media (max-width:350px){
+    .date-grid{grid-template-columns:repeat(2,1fr);}
+    .chip span{font-size:.8rem;padding:9px 11px;}
+  }
+
+  /* print = ticket only */
+  @media print{
+    body{background:#fff;}
+    .blob,.floaty,.dots,.brand,.btn,.hint,.foot,.safe-note{display:none !important;}
+    .wrap{padding:0;max-width:480px;}
+    .card{box-shadow:none;border-radius:0;padding:10px;}
+    .ticket{transform:none;box-shadow:0 0 0 2px #f2e2ee;}
+  }
+</style>
+</head>
+<body>
+
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+
+<div class="wrap">
+  <header class="brand">
+    <h1>for my flower 🌸</h1>
+    <p>a doomsday date mission</p>
+  </header>
+
+  <div class="dots" id="dots"></div>
+
+  <!-- ============ STEP 0 : HERO ============ -->
+  <section class="card step" data-step="0">
+    <div class="hero">
+      <span class="emoji-big">🎟️</span>
+      <h2>Hey, My Flower!</h2>
+      <p class="script">
+        The biggest movie of the decade — <b>Avengers: Doomsday</b> —
+        hits GSC &amp; TGV this <b>Thursday, 17 December</b>. 🍿<br><br>
+        So… I have exactly <b>one extra seat</b> saved next to me,
+        and only your name is written on it. 💗
+      </p>
+      <div class="envelope">
+        💌 <b>A note from Syazwan:</b><br>
+        "No pressure, no rush — you get to choose <i>everything</i>: the day, the time,
+        the place, the snacks. I just want you comfy, safe and happy.
+        Deal? 🎀"
+      </div>
+      <div class="ticket-preview">🎟️</div>
+      <p class="sub" style="font-size:.8rem;color:var(--text-soft);margin-bottom:18px;">
+        Complete the mission &amp; unlock your <b>Date Coupon</b> at the end ✨
+      </p>
+      <button class="btn" onclick="go(1)">Accept the mission 🎬</button>
+    </div>
+  </section>
+
+  <!-- ============ STEP 1 : ABOUT HER ============ -->
+  <section class="card step" data-step="1" hidden>
+    <span class="step-tag">✨ step 1 · tell me about you</span>
+    <h2>First… who am I dating? 😳</h2>
+    <p class="sub">Quick warm-up questions — Syazwan is very curious 👀</p>
+
+    <div class="group">
+      <label class="q">How excited are you for Doomsday? 💗</label>
+      <div class="hearts" id="hearts">
+        <button class="h" data-v="1">🤍</button>
+        <button class="h" data-v="2">🤍</button>
+        <button class="h" data-v="3">🤍</button>
+        <button class="h" data-v="4">🤍</button>
+        <button class="h" data-v="5">🤍</button>
+      </div>
+      <div class="hearts-label" id="heartsLabel">tap the hearts…</div>
+    </div>
+
+    <div class="group">
+      <label class="q">Your hero pick for the night? ⚡ (pick your fave)</label>
+      <div class="chips" id="heroChips">
+        <label class="chip"><input type="radio" name="hero" value="Thor ⚡"><span>Thor ⚡</span></label>
+        <label class="chip"><input type="radio" name="hero" value="Loki 🐍"><span>Loki 🐍</span></label>
+        <label class="chip"><input type="radio" name="hero" value="Doctor Doom 🕶️"><span>Doctor Doom 🕶️</span></label>
+        <label class="chip"><input type="radio" name="hero" value="Captain America 🛡️"><span>Captain America 🛡️</span></label>
+        <label class="chip"><input type="radio" name="hero" value="Doctor Strange ✨"><span>Doctor Strange ✨</span></label>
+        <label class="chip"><input type="radio" name="hero" value="All of them, obviously 😤"><span>All of them, obviously 😤</span></label>
+      </div>
+    </div>
+
+    <div class="group">
+      <label class="q">Pick your snack soulmates 🍿 (as many as you want)</label>
+      <div class="chips" id="snackChips">
+        <label class="chip"><input type="checkbox" name="snack" value="Caramel popcorn 🍯"><span>Caramel popcorn 🍯</span></label>
+        <label class="chip"><input type="checkbox" name="snack" value="Chocolate 🍫"><span>Chocolate 🍫</span></label>
+        <label class="chip"><input type="checkbox" name="snack" value="Nachos 🧀"><span>Nachos 🧀</span></label>
+        <label class="chip"><input type="checkbox" name="snack" value="Soft drink 🥤"><span>Soft drink 🥤</span></label>
+        <label class="chip"><input type="checkbox" name="snack" value="Ice cream 🍦"><span>Ice cream 🍦</span></label>
+        <label class="chip"><input type="checkbox" name="snack" value="Just your company 😌"><span>Just your company 😌</span></label>
+      </div>
+    </div>
+
+    <button class="btn" onclick="nextFrom(1)">Continue to your free dates 🗓️</button>
+  </section>
+
+  <!-- ============ STEP 2 : FREE DATES ============ -->
+  <section class="card step" data-step="2" hidden>
+    <span class="step-tag">🗓️ step 2 · your free dates</span>
+    <h2>When are <em>you</em> free, My Flower?</h2>
+    <p class="sub">Tap every date you're free — premiere night fills up fast! 👀</p>
+
+    <div class="date-grid" id="dateGrid"></div>
+    <p class="hint">📅 Dec 17 = <b>PREMIERE NIGHT</b> — first shows start 12:05 AM!</p>
+
+    <div class="btn-row">
+      <button class="btn back" onclick="go(1)">← back</button>
+      <button class="btn" onclick="nextFrom(2)">Pick your showtime 🕒</button>
+    </div>
+  </section>
+
+  <!-- ============ STEP 3 : FREE TIME ============ -->
+  <section class="card step" data-step="3" hidden>
+    <span class="step-tag">🕒 step 3 · your free time</span>
+    <h2>What time feels <em>right</em> for you?</h2>
+    <p class="sub">Choose whatever feels safest &amp; comfiest — this is your night 🌙</p>
+
+    <div class="venue" id="timeOpts">
+      <label class="venue-card" data-v="🌅 Morning · 11:00 AM — calm, quiet mall, easy parking">
+        <input type="radio" name="time">
+        <div class="venue-head"><div class="logo">🌅</div><div><b>Morning · 11:00 AM</b><small>calm &amp; quiet mall, easy parking ☀️</small></div></div>
+      </label>
+      <label class="venue-card" data-v="☀️ Afternoon · 3:00 PM — bright, relaxed, lunch before 🥰">
+        <input type="radio" name="time">
+        <div class="venue-head"><div class="logo">☀️</div><div><b>Afternoon · 3:00 PM</b><small>bright &amp; relaxed, lunch before 🥰</small></div></div>
+      </label>
+      <label class="venue-card" data-v="🌇 Evening · 7:00 PM — classic date night, golden hour vibes 💫">
+        <input type="radio" name="time">
+        <div class="venue-head"><div class="logo">🌇</div><div><b>Evening · 7:00 PM</b><small>classic date night, golden-hour vibes 💫</small></div></div>
+      </label>
+      <label class="venue-card" data-v="🌙 Late night · 10:00 PM — full premiere energy, night owls only 🦉">
+        <input type="radio" name="time">
+        <div class="venue-head"><div class="logo">🌙</div><div><b>Late night · 10:00 PM</b><small>full premiere energy, night owls 🦉</small></div></div>
+      </label>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn back" onclick="go(2)">← back</button>
+      <button class="btn" onclick="nextFrom(3)">Choose our spot 🎦</button>
+    </div>
+  </section>
+
+  <!-- ============ STEP 4 : VENUE ============ -->
+  <section class="card step" data-step="4" hidden>
+    <span class="step-tag">🎬 step 4 · our spot</span>
+    <h2>GSC or TGV, <em>My Flower</em>?</h2>
+    <p class="sub">Pick a cinema + the hall you want. I'll book the best seats in it 💺</p>
+
+    <div class="venue" id="venueOpts">
+      <label class="venue-card gsc" data-cinema="GSC">
+        <input type="radio" name="venue" value="GSC">
+        <div class="venue-head"><div class="logo">🍿</div><div><b>GSC Cinemas</b><small>your nearest GSC in a busy, lively mall 🏬</small></div></div>
+        <div class="hall-opts" data-for="GSC">
+          <span class="hall" data-v="GSC Premium Class · recliner seats 🛋️">Premium recliner 🛋️</span>
+          <span class="hall" data-v="GSC IMAX · biggest screen in town 🖥️">IMAX screen 🖥️</span>
+          <span class="hall" data-v="GSC Dolby Atmos · sound that hugs you 🎧">Dolby Atmos 🎧</span>
+        </div>
+      </label>
+
+      <label class="venue-card tgv" data-cinema="TGV">
+        <input type="radio" name="venue" value="TGV">
+        <div class="venue-head"><div class="logo">🎬</div><div><b>TGV Cinemas</b><small>your nearest TGV — bright, safe &amp; cozy 🏬</small></div></div>
+        <div class="hall-opts" data-for="TGV">
+          <span class="hall" data-v="TGV Indulge · luxe recliner + blanket 🧸">Indulge recliner 🧸</span>
+          <span class="hall" data-v="TGV Beanieplex · giant bean bags 🫘">Beanieplex 🫘</span>
+          <span class="hall" data-v="TGV IMAX · huge screen, huge feelings 🖥️">IMAX screen 🖥️</span>
+        </div>
+      </label>
+    </div>
+
+    <div class="safe-note">
+      <span>🛡️</span>
+      <span>
+        <b>Your comfort rules:</b> busy public mall, well-lit everywhere, and Syazwan
+        will be waiting for you right at the main entrance — you'll never walk in alone.
+        You choose the day &amp; time, so it always feels safe. 💗
+      </span>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn back" onclick="go(3)">← back</button>
+      <button class="btn" onclick="nextFrom(4)">Almost there… 💌</button>
+    </div>
+  </section>
+
+  <!-- ============ STEP 5 : FINAL TOUCHES ============ -->
+  <section class="card step" data-step="5" hidden>
+    <span class="step-tag">💌 step 5 · final touches</span>
+    <h2>One last thing, <em>My Flower</em>…</h2>
+    <p class="sub">Anything that makes the night even more <b>you</b> ✨</p>
+
+    <div class="group">
+      <label class="q">How should we meet? 🤝</label>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="meet" value="Meet me at the mall entrance 😊" checked><span>Meet at the mall entrance 😊</span></label>
+        <label class="chip"><input type="radio" name="meet" value="Pick me up, please 🚗"><span>Pick me up, please 🚗</span></label>
+        <label class="chip"><input type="radio" name="meet" value="I'll find you inside 🎯"><span>I'll find you inside 🎯</span></label>
+      </div>
+    </div>
+
+    <div class="group">
+      <label class="q">Leave a little note for Syazwan 📝 (optional)</label>
+      <textarea id="herNote" placeholder="Anything at all… a request, a joke, a hint about your favourite seat… 😳"></textarea>
+    </div>
+
+    <button class="btn" onclick="generateTicket()">Generate my Date Coupon 🎟️✨</button>
+    <p class="hint">your ticket is being printed with love 🖨️💗</p>
+  </section>
+
+  <!-- ============ STEP 6 : TICKET ============ -->
+  <section class="step" data-step="6" id="ticketWrap" hidden>
+    <div class="card">
+      <div style="text-align:center;margin-bottom:16px;">
+        <span class="emoji-big" style="display:inline-block;font-size:2.6rem;animation:wiggle 2.5s ease-in-out infinite;">🥳</span>
+        <h2 style="font-family:'Pacifico',cursive;font-weight:400;color:var(--hot);font-size:1.6rem;">Mission complete, My Flower!</h2>
+        <p class="sub" style="font-size:.85rem;">Here's your official ticket — screenshot it, print it, keep it forever 💗</p>
+      </div>
+
+      <div class="ticket" id="ticket"></div>
+
+      <button class="btn" id="btnReply" onclick="sendReply()">Send my reply to Syazwan 💬</button>
+      <button class="btn ghost" id="btnPDF" onclick="downloadPDF()">Download ticket as PDF 📄</button>
+      <button class="btn ghost" id="btnPNG" onclick="downloadPNG()">Save ticket as image 📸</button>
+      <p class="hint">Your reply sends the coupon straight to Syazwan — he'll handle the booking! 🎬</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    made with 🍯 &amp; 💗 by syazwan · for my flower<br>
+    Avengers: Doomsday · in cinemas 17 Dec 2026 · GSC &amp; TGV Malaysia
+  </footer>
+</div>
+
+<script>
+/* =================================================================
+   ⚙️ SETTINGS — edit these!
+   ================================================================= */
+const HER_NAME   = "My Flower";           // her name on the ticket 🌸
+const HIS_NAME   = "Syazwan";             // who signs the invite
+const WHATSAPP   = "60122870867";         // Syazwan's WhatsApp no. (intl format, digits only). Put "" to let her choose the contact.
+const MOVIE      = "Avengers: Doomsday";
+const SERIAL     = "MD-DOOM-" + Math.floor(1000 + Math.random()*9000);
+
+/* dates: premiere week Dec 17–24, 2026 */
+const DATES = [
+  {d:17, dow:"Thu", badge:"PREMIERE 🎉"},
+  {d:18, dow:"Fri"}, {d:19, dow:"Sat"}, {d:20, dow:"Sun"},
+  {d:21, dow:"Mon"}, {d:22, dow:"Tue"}, {d:23, dow:"Wed"},
+  {d:24, dow:"Thu", badge:"XMAS EVE 🎄"},
+];
+
+const state = { excitement:0, hero:"", snacks:[], dates:[], time:"", venue:"", hall:"", meet:"", note:"" };
+let currentStep = 0;
+
+/* ---------- progress dots ---------- */
+const TOTAL = 7;
+function renderDots(){
+  const el = document.getElementById('dots');
+  el.innerHTML = '';
+  for(let i=0;i<TOTAL;i++){
+    const d = document.createElement('div');
+    d.className = 'dot' + (i===currentStep?' on':(i<currentStep?' done':''));
+    el.appendChild(d);
+  }
+}
+
+/* ---------- navigation ---------- */
+function go(n){
+  currentStep = n;
+  document.querySelectorAll('.step').forEach(s=>{
+    const isTarget = +s.dataset.step === n;
+    s.hidden = !isTarget;
+    if(isTarget){ s.style.animation='none'; void s.offsetWidth; s.style.animation=''; }
+  });
+  renderDots();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ---------- hearts rating ---------- */
+const HEART_WORDS = ["", "a little curious 🤏", "kinda excited 🙂", "excited!! 😃", "SO excited!! 🤩", "FULL DOOMSDAY MODE!! 🤯🔥"];
+document.querySelectorAll('#hearts .h').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const v = +btn.dataset.v;
+    state.excitement = v;
+    document.querySelectorAll('#hearts .h').forEach((b,i)=>{
+      b.classList.toggle('on', i < v);
+      b.textContent = i < v ? '💗' : '🤍';
+    });
+    document.getElementById('heartsLabel').textContent = HEART_WORDS[v];
+  });
+});
+
+/* ---------- date grid ---------- */
+const grid = document.getElementById('dateGrid');
+DATES.forEach(x=>{
+  const l = document.createElement('label');
+  l.className = 'date-chip';
+  l.innerHTML = `
+    <input type="checkbox" value="Dec ${x.d}">
+    ${x.badge?`<span class="badge">${x.badge}</span>`:''}
+    <span><span class="dow">${x.dow}</span><span class="day">${x.d}</span><span class="mon">Dec</span></span>`;
+  l.querySelector('input').addEventListener('change', e=>{
+    if(e.target.checked) state.dates.push(x);
+    else state.dates = state.dates.filter(d=>d.d!==x.d);
+  });
+  grid.appendChild(l);
+});
+
+/* ---------- venue cards (also used for time) ---------- */
+function bindCards(container, name, setter){
+  const cards = container.querySelectorAll('.venue-card');
+  cards.forEach(card=>{
+    card.addEventListener('click', ()=>{
+      cards.forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      card.querySelector('input').checked = true;
+      setter(card.dataset.v || card.querySelector('input').value);
+    });
+  });
+}
+bindCards(document.getElementById('timeOpts'), 'time', v=>state.time=v);
+
+const venueOpts = document.getElementById('venueOpts');
+venueOpts.querySelectorAll('.venue-card').forEach(card=>{
+  card.addEventListener('click', e=>{
+    if(e.target.classList.contains('hall')) return; // hall handled separately
+    venueOpts.querySelectorAll('.venue-card').forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');
+    card.querySelector('input').checked = true;
+    state.venue = card.dataset.cinema;
+    if(!card.querySelector('.hall.on')){
+      const first = card.querySelector('.hall');
+      first.classList.add('on');
+      state.hall = first.dataset.v;
+    } else {
+      state.hall = card.querySelector('.hall.on').dataset.v;
+    }
+  });
+  card.querySelectorAll('.hall').forEach(h=>{
+    h.addEventListener('click', e=>{
+      e.preventDefault(); e.stopPropagation();
+      card.querySelectorAll('.hall').forEach(x=>x.classList.remove('on'));
+      h.classList.add('on');
+      venueOpts.querySelectorAll('.venue-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      card.querySelector('input').checked = true;
+      state.venue = card.dataset.cinema;
+      state.hall = h.dataset.v;
+    });
+  });
+});
+
+/* radio groups → state (hero, snacks, meet) */
+document.querySelectorAll('input[name="hero"]').forEach(r=>r.addEventListener('change',()=>state.hero=r.value));
+document.querySelectorAll('input[name="snack"]').forEach(c=>c.addEventListener('change',()=>{
+  state.snacks = [...document.querySelectorAll('input[name="snack"]:checked')].map(x=>x.value);
+}));
+document.querySelectorAll('input[name="meet"]').forEach(r=>r.addEventListener('change',()=>state.meet=r.value));
+state.meet = "Meet me at the mall entrance 😊";
+
+/* ---------- validation & next ---------- */
+function nextFrom(step){
+  if(step===1 && (!state.excitement || !state.hero)){
+    return toast("Tell me your excitement & hero pick first 🥺");
+  }
+  if(step===2 && state.dates.length===0){
+    return toast("Pick at least one free date 🗓️");
+  }
+  if(step===3 && !state.time){
+    return toast("Choose a showtime that feels right for you 🕒");
+  }
+  if(step===4 && !state.venue){
+    return toast("GSC or TGV — pick our spot 🎦");
+  }
+  go(step+1);
+}
+function toast(msg){
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = `position:fixed;left:50%;bottom:26px;transform:translateX(-50%);
+    background:#5c455a;color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;
+    font-size:.85rem;z-index:99;box-shadow:0 10px 26px rgba(0,0,0,.25);animation:pop .4s;`;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2600);
+}
+
+/* ---------- generate ticket ---------- */
+function generateTicket(){
+  state.note = document.getElementById('herNote').value.trim();
+  const dateStr = state.dates.map(d=>`Dec ${d.d} (${d.dow})`).join(' · ');
+  const snackStr = state.snacks.length ? state.snacks.join(', ') : 'Surprise me 😌';
+
+  document.getElementById('ticket').innerHTML = `
+    <div class="ticket-top">
+      <div class="t-title">🎀 Date Coupon 🎀</div>
+      <div class="t-sub">admit two · one movie date · non-transferable</div>
+    </div>
+    <div class="ticket-body">
+      <div class="t-name">
+        <div class="k">issued exclusively to</div>
+        <div class="v">${HER_NAME}</div>
+      </div>
+      <div class="t-row"><span class="k">🎬 Feature</span><span class="v">${MOVIE}</span></div>
+      <div class="t-row"><span class="k">🗓️ Her free dates</span><span class="v hot">${dateStr}</span></div>
+      <div class="t-row"><span class="k">🕒 Showtime</span><span class="v">${state.time.split(' — ')[0]}</span></div>
+      <div class="t-row"><span class="k">🎦 Venue</span><span class="v">${state.hall}</span></div>
+      <div class="t-row"><span class="k">🍿 Snacks</span><span class="v">${snackStr}</span></div>
+      <div class="t-row"><span class="k">🤝 Meeting</span><span class="v">${state.meet}</span></div>
+      <div class="t-row"><span class="k">💗 Excitement</span><span class="v">${'💗'.repeat(state.excitement||1)}</span></div>
+      <div class="t-row"><span class="k">⚡ Hero pick</span><span class="v">${state.hero}</span></div>
+      <div class="t-row"><span class="k">🆔 Serial</span><span class="v t-code">${SERIAL}</span></div>
+      <div class="barcode"></div>
+      <div style="text-align:center;font-size:.62rem;letter-spacing:.25em;font-weight:800;color:var(--text-soft);">${SERIAL} · GSC/TGV MY</div>
+    </div>
+    <div class="stub">
+      <b>✂ KEEP THIS STUB ✂</b>
+      <p>Redeemable for: 1 movie date with ${HIS_NAME} + unlimited smiles 😊 + post-movie mamak talk 🍵<br>
+      <b>Valid on any date above · no refunds — only hugs 🤗</b></p>
+    </div>
+    ${state.note ? `<div class="fine">📝 her note: “${escapeHtml(state.note)}”</div>`:''}
+    <div class="fine">
+      Terms &amp; conditions: valid only in her company · dress code: cute 👗 · crying at the ending is allowed 🥲 ·
+      this coupon was made with love by ${HIS_NAME} 💗
+    </div>`;
+
+  go(6);
+  confettiHearts();
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------- confetti ---------- */
+function confettiHearts(){
+  const EMO = ['💗','🌸','🎟️','✨','🎀','💞'];
+  for(let i=0;i<34;i++){
+    const s = document.createElement('span');
+    s.className='cfh';
+    s.textContent = EMO[Math.floor(Math.random()*EMO.length)];
+    s.style.left = Math.random()*100+'vw';
+    s.style.fontSize = (0.8+Math.random()*1.4)+'rem';
+    s.style.animationDuration = (3+Math.random()*3)+'s';
+    s.style.animationDelay = (Math.random()*1.2)+'s';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 8000);
+  }
+}
+
+/* ---------- coupon image / PDF ---------- */
+async function renderTicketCanvas(){
+  const el = document.getElementById('ticket');
+  if(!window.html2canvas) throw new Error('html2canvas unavailable');
+  // hide animated/fixed decorations so the capture is clean & stable
+  const deco = [...document.querySelectorAll('.cfh, .floaty, .blob')];
+  const prevDisp = deco.map(d=>d.style.display);
+  const prevTf = el.style.transform;
+  deco.forEach(d=>d.style.display='none');
+  el.style.transform = 'none';
+  try{
+    return await html2canvas(el, {scale:2, backgroundColor:'#fffdf8', useCORS:true, logging:false});
+  } finally {
+    deco.forEach((d,i)=>d.style.display=prevDisp[i]);
+    el.style.transform = prevTf;
+  }
+}
+function saveCanvasFile(canvas, filename){
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function busy(btnId, on, text){
+  const b = document.getElementById(btnId);
+  if(!b) return;
+  b.disabled = on;
+  b.style.opacity = on ? .6 : 1;
+  b.style.cursor = on ? 'wait' : 'pointer';
+  if(on){ b.dataset.orig = b.innerHTML; b.innerHTML = text; }
+  else if(b.dataset.orig){ b.innerHTML = b.dataset.orig; }
+}
+async function downloadPNG(){
+  busy('btnPNG', true, '📸 saving your coupon…');
+  try{
+    saveCanvasFile(await renderTicketCanvas(), 'doomsday-date-coupon.png');
+    toast('Coupon saved! Check your downloads/gallery 📸');
+  }catch(e){ window.print(); }
+  busy('btnPNG', false);
+}
+async function downloadPDF(){
+  busy('btnPDF', true, '📄 printing your coupon…');
+  try{
+    const c = await renderTicketCanvas();
+    if(window.jspdf && window.jspdf.jsPDF){
+      const pdf = new window.jspdf.jsPDF({
+        unit:'px', format:[c.width, c.height],
+        orientation: c.width > c.height ? 'landscape' : 'portrait', compress:true
+      });
+      pdf.addImage(c.toDataURL('image/png'), 'PNG', 0, 0, c.width, c.height);
+      pdf.save('doomsday-date-coupon.pdf');
+      toast('Coupon PDF saved! 📄💗');
+    } else {
+      saveCanvasFile(c, 'doomsday-date-coupon.png');
+      window.print();
+    }
+  }catch(e){ window.print(); }
+  busy('btnPDF', false);
+}
+
+/* ---------- WhatsApp reply ---------- */
+async function sendReply(){
+  busy('btnReply', true, '💌 preparing your reply…');
+  let extra = '';
+  try{
+    // save the coupon image first so she can attach it in WhatsApp
+    saveCanvasFile(await renderTicketCanvas(), 'doomsday-date-coupon.png');
+    extra = "\n📎 I saved my date coupon image — attaching it to this message! 🎟️";
+  }catch(e){ /* offline fallback: text only */ }
+
+  const dateStr = state.dates.map(d=>`Dec ${d.d} (${d.dow})`).join(', ');
+  const msg =
+`Hi ${HIS_NAME}! 🌸 Here's my Doomsday date card 🎟️
+
+🎬 Movie: ${MOVIE}
+🗓️ My free dates: ${dateStr || '—'}
+🕒 Time: ${state.time.split(' — ')[0]}
+🎦 Venue: ${state.hall}
+🍿 Snacks: ${state.snacks.join(', ') || 'surprise me'}
+🤝 Meet: ${state.meet}
+💗 Excitement: ${'💗'.repeat(state.excitement||1)}
+⚡ Hero: ${state.hero}
+${state.note?`\n📝 Note: ${state.note}`:''}
+${extra}
+
+Book the seats, I'll bring the smiles 😊✨`;
+
+  const url = WHATSAPP
+    ? `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`
+    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+  busy('btnReply', false);
+}
+
+/* ---------- ambient floating emojis ---------- */
+const FLOAT = ['💗','🌸','🍿','✨','🎀','🎟️','💫'];
+setInterval(()=>{
+  const s = document.createElement('span');
+  s.className='floaty';
+  s.textContent = FLOAT[Math.floor(Math.random()*FLOAT.length)];
+  s.style.left = Math.random()*96+'vw';
+  s.style.animationDuration = (8+Math.random()*6)+'s';
+  document.body.appendChild(s);
+  setTimeout(()=>s.remove(), 15000);
+}, 1600);
+
+renderDots();
+</script>
+</body>
+</html>
